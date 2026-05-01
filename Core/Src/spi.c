@@ -487,18 +487,32 @@ void ADS1256_ContinuousRead(uint8_t channel)
 /*-----------------------------------------------------------------
  * GPIO 外部中断回调（DRDY 引脚）
  *-----------------------------------------------------------------*/
+// void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+// {
+//     if (GPIO_Pin == GPIO_PIN_11) {
+//         RingBuffer[rb_head & RB_MASK] = ADS1256_ReadData_RDATAC_Fast();
+//         rb_head++;
+        
+//         // 【核心修复】：只有在"恰好"达到 1024 个数据时才去触发标志。
+//         // 如果任务堵塞导致数据积压，等任务醒来自己会用 while 循环消化完。
+//         if (((rb_head - rb_tail) > 0) && ((rb_head - rb_tail) % 1024 == 0)) {
+//             if (ADC_TaskHandle != NULL) {
+//                 osThreadFlagsSet(ADC_TaskHandle, 0x01);
+//             }
+//         }
+//     }
+// }
+
+// 假设这是你的 DRDY 引脚中断回调
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
-    if (GPIO_Pin == GPIO_PIN_11) {
-        RingBuffer[rb_head & RB_MASK] = ADS1256_ReadData_RDATAC_Fast();
-        rb_head++;
-        if ((rb_head - rb_tail) >= 1024) {
-            if (ADC_TaskHandle != NULL) {
-                osThreadFlagsSet(ADC_TaskHandle, 0x01);
-            }
+    if (GPIO_Pin == GPIO_PIN_11) // 替换为你实际的引脚宏
+    {
+        // 仅仅发送一个标志位给 ADC_Task，立刻退出中断！绝不逗留！
+        if (ADC_TaskHandle != NULL) {
+            osThreadFlagsSet(ADC_TaskHandle, 0x01); 
         }
     }
 }
-
 /* USER CODE END 1 */
 
